@@ -1,0 +1,47 @@
+name: Build signed APK
+on:
+  push:
+    branches: [apk-build]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Decode upload keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > alsfa-upload.keystore
+          ls -l alsfa-upload.keystore
+      - name: Build release APK
+        env:
+          KEYSTORE_PATH: alsfa-upload.keystore
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0-r${{ github.run_number }}
+        run: gradle :app:assembleRelease --stacktrace
+      - name: Verify signature
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          "$ANDROID_HOME/build-tools/"*/apksigner verify --print-certs "$APK" | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alsfa-apk
+          path: app/build/outputs/apk/release/*.apk
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          TAG="v1.0-r${{ github.run_number }}"
+          OUT="Alsfa-Aleyman-1.0-r${{ github.run_number }}.apk"
+          cp "$APK" "$OUT"
+          gh release create "$TAG" "$OUT" --title "الصفا والإيمان $TAG" --notes "Signed release build, versionCode ${{ github.run_number }}. Updates install in place over any earlier build."
