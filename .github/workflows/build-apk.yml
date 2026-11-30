@@ -24,7 +24,7 @@ jobs:
         env:
           KEYSTORE_PATH: alsfa-upload.keystore
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0-r${{ github.run_number }}
         run: gradle :app:assembleRelease --stacktrace
