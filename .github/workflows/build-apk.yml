@@ -31,10 +31,17 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0-r${{ github.run_number }}
         run: gradle :app:assembleRelease --stacktrace
-      - name: Verify signature
+      - name: Zipalign, re-sign, verify
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           APK=$(ls app/build/outputs/apk/release/*.apk)
-          keytool -printcert -jarfile "$APK" | head -6
+          "$BT/zipalign" -f -p 4 "$APK" app/aligned.apk
+          "$BT/apksigner" sign --ks app/alsfa-upload.keystore --ks-key-alias upload --ks-pass "pass:$STORE_PASSWORD" --key-pass "pass:$STORE_PASSWORD" --in app/aligned.apk --out app/final.apk
+          "$BT/zipalign" -c -p 4 app/final.apk
+          "$BT/apksigner" verify --print-certs app/final.apk | head -8
+          mv app/final.apk "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: alsfa-apk
