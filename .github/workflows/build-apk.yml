@@ -18,8 +18,8 @@ jobs:
           gradle-version: '9.3.1'
       - name: Decode upload keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > alsfa-upload.keystore
-          ls -l alsfa-upload.keystore
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/alsfa-upload.keystore
+          ls -l app/alsfa-upload.keystore
       - name: Build release APK
         env:
           KEYSTORE_PATH: alsfa-upload.keystore
