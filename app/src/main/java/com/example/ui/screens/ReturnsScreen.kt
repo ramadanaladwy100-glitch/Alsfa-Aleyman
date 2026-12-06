@@ -24,6 +24,7 @@ import com.example.data.local.entities.ProductReturnEntity
 import com.example.ui.components.StoreTopBar
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
 @Composable
@@ -267,7 +268,7 @@ fun ReturnsScreen(viewModel: StoreViewModel) {
                             return@Button
                         }
 
-                        val matchedProd = products.find { it.name.contains(productName, ignoreCase = true) }
+                        val matchedProd = products.find { ArabicText.matches(productName, it.name, it.barcode) }
 
                         val returnItem = ProductReturnEntity(
                             returnType = "CUSTOMER",

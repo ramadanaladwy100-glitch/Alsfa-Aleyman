@@ -21,6 +21,7 @@ import com.example.ui.components.StoreTopBar
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
 @Composable
@@ -34,34 +35,29 @@ fun GlobalSearchScreen(viewModel: StoreViewModel) {
 
     var query by remember { mutableStateOf("") }
 
-    val matchedProducts = remember(products, query) {
-        if (query.isBlank()) emptyList() else products.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                    it.barcode.contains(query, ignoreCase = true) ||
-                    it.supplierName.contains(query, ignoreCase = true)
+    val searchQuery = query.trim()
+
+    val matchedProducts = remember(products, searchQuery) {
+        if (searchQuery.isEmpty()) emptyList() else products.filter {
+            ArabicText.matches(searchQuery, it.name, it.barcode, it.supplierName, it.category)
         }
     }
 
-    val matchedCustomers = remember(customers, query) {
-        if (query.isBlank()) emptyList() else customers.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                    it.phone.contains(query) ||
-                    it.address.contains(query, ignoreCase = true)
+    val matchedCustomers = remember(customers, searchQuery) {
+        if (searchQuery.isEmpty()) emptyList() else customers.filter {
+            ArabicText.matches(searchQuery, it.name, it.phone, it.address)
         }
     }
 
-    val matchedInvoices = remember(invoices, query) {
-        if (query.isBlank()) emptyList() else invoices.filter {
-            it.invoiceNumber.contains(query, ignoreCase = true) ||
-                    it.customerName.contains(query, ignoreCase = true)
+    val matchedInvoices = remember(invoices, searchQuery) {
+        if (searchQuery.isEmpty()) emptyList() else invoices.filter {
+            ArabicText.matches(searchQuery, it.invoiceNumber, it.customerName, it.customerPhone)
         }
     }
 
-    val matchedSuppliers = remember(suppliers, query) {
-        if (query.isBlank()) emptyList() else suppliers.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                    it.company.contains(query, ignoreCase = true) ||
-                    it.phone.contains(query)
+    val matchedSuppliers = remember(suppliers, searchQuery) {
+        if (searchQuery.isEmpty()) emptyList() else suppliers.filter {
+            ArabicText.matches(searchQuery, it.name, it.company, it.phone)
         }
     }
 
@@ -266,6 +262,60 @@ fun GlobalSearchScreen(viewModel: StoreViewModel) {
                                         color = EmeraldPrimary,
                                         fontSize = 14.sp
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    // Suppliers Section
+                    if (matchedSuppliers.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "الموردين (${matchedSuppliers.size})",
+                                fontWeight = FontWeight.Bold,
+                                color = BlueSecondary
+                            )
+                        }
+                        items(matchedSuppliers) { s ->
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.navigateTo(AppScreen.PURCHASES) }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .padding(12.dp)
+                                        .fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(text = s.name, fontWeight = FontWeight.Bold)
+                                        if (s.company.isNotBlank()) {
+                                            Text(
+                                                text = s.company,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (s.phone.isNotBlank()) {
+                                            Text(
+                                                text = "هاتف: ${s.phone}",
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    if (s.totalDebt > 0) {
+                                        Text(
+                                            text = "مستحق: ${FormatUtils.formatMoney(s.totalDebt, currency)}",
+                                            fontWeight = FontWeight.Bold,
+                                            color = RedDanger,
+                                            fontSize = 13.sp
+                                        )
+                                    }
                                 }
                             }
                         }

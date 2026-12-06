@@ -29,6 +29,7 @@ import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.StoreTopBar
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
 @Composable
@@ -50,11 +51,9 @@ fun CustomersScreen(viewModel: StoreViewModel) {
     var paymentNotes by remember { mutableStateOf("") }
 
     val filteredCustomers = remember(customers, searchQuery) {
+        val query = searchQuery.trim()
         customers.filter { c ->
-            searchQuery.isBlank() ||
-                    c.name.contains(searchQuery, ignoreCase = true) ||
-                    c.phone.contains(searchQuery) ||
-                    c.address.contains(searchQuery, ignoreCase = true)
+            query.isEmpty() || ArabicText.matches(query, c.name, c.phone, c.address)
         }
     }
 

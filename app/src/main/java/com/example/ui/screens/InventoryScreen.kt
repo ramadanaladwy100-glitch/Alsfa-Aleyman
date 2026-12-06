@@ -33,6 +33,7 @@ import com.example.ui.components.StoreCalculatorDialog
 import com.example.ui.components.StoreTopBar
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,11 +60,10 @@ fun InventoryScreen(viewModel: StoreViewModel) {
     val categories = listOf("الكل", "مواد غذائية", "مشروبات", "سناكس", "منظفات", "أخرى")
 
     val filteredProducts = remember(products, searchQuery, selectedCategory, showOnlyLowStock) {
+        val query = searchQuery.trim()
         products.filter { p ->
-            val matchQuery = searchQuery.isBlank() ||
-                    p.name.contains(searchQuery, ignoreCase = true) ||
-                    p.barcode.contains(searchQuery, ignoreCase = true) ||
-                    p.supplierName.contains(searchQuery, ignoreCase = true)
+            val matchQuery = query.isEmpty() ||
+                    ArabicText.matches(query, p.name, p.barcode, p.supplierName, p.category)
             val matchCat = selectedCategory == "الكل" || p.category == selectedCategory
             val matchLow = !showOnlyLowStock || (p.stockQuantity <= p.minStockAlert)
             matchQuery && matchCat && matchLow

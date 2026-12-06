@@ -20,6 +20,7 @@ import com.example.ui.components.StatusBadge
 import com.example.ui.components.StoreTopBar
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
 @Composable
@@ -33,9 +34,9 @@ fun InvoicesListScreen(viewModel: StoreViewModel) {
 
     val filteredInvoices = remember(invoices, searchQuery, filterType) {
         invoices.filter { inv ->
-            val matchQuery = searchQuery.isBlank() ||
-                    inv.invoiceNumber.contains(searchQuery, ignoreCase = true) ||
-                    inv.customerName.contains(searchQuery, ignoreCase = true)
+            val query = searchQuery.trim()
+            val matchQuery = query.isEmpty() ||
+                    ArabicText.matches(query, inv.invoiceNumber, inv.customerName, inv.customerPhone)
             val matchType = when (filterType) {
                 "الكل" -> true
                 "نقدي" -> inv.paymentType == "CASH"

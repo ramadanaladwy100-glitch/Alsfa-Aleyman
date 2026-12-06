@@ -5,6 +5,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -35,9 +36,10 @@ import com.example.ui.components.StoreTopBar
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.StoreViewModel
+import com.example.utils.ArabicText
 import com.example.utils.FormatUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NewSaleScreen(viewModel: StoreViewModel) {
     val context = LocalContext.current
@@ -64,10 +66,9 @@ fun NewSaleScreen(viewModel: StoreViewModel) {
     val categories = listOf("الكل", "مواد غذائية", "مشروبات", "سناكس", "منظفات", "أخرى")
 
     val filteredProducts = remember(products, productSearchQuery, selectedCategory) {
+        val query = productSearchQuery.trim()
         products.filter { p ->
-            val matchQuery = productSearchQuery.isBlank() ||
-                    p.name.contains(productSearchQuery, ignoreCase = true) ||
-                    p.barcode.contains(productSearchQuery, ignoreCase = true)
+            val matchQuery = query.isEmpty() || ArabicText.matches(query, p.name, p.barcode, p.category)
             val matchCategory = selectedCategory == "الكل" || p.category == selectedCategory
             matchQuery && matchCategory
         }
@@ -551,7 +552,8 @@ fun NewSaleScreen(viewModel: StoreViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "قائمة الأصناف والمخزن",
+                        text = if (productSearchQuery.isBlank()) "قائمة الأصناف والمخزن"
+                        else "نتائج البحث (${filteredProducts.size})",
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -566,37 +568,75 @@ fun NewSaleScreen(viewModel: StoreViewModel) {
                 }
             }
 
-            // Search Bar & Categories
-            item {
-                OutlinedTextField(
-                    value = productSearchQuery,
-                    onValueChange = { productSearchQuery = it },
-                    placeholder = { Text("بحث عن صنف بالاسم أو الباركود...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (productSearchQuery.isNotEmpty()) {
-                            IconButton(onClick = { productSearchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "مسح")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Search Bar & Categories (مثبتة فوق القائمة عشان الكتابة ماتشيلش الشاشة)
+            stickyHeader(key = "catalog-search") {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(categories) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat) }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = productSearchQuery,
+                            onValueChange = { productSearchQuery = it },
+                            placeholder = { Text("بحث عن صنف بالاسم أو الباركود...") },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (productSearchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { productSearchQuery = "" }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "مسح")
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
                         )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(categories) { cat ->
+                                FilterChip(
+                                    selected = selectedCategory == cat,
+                                    onClick = { selectedCategory = cat },
+                                    label = { Text(cat) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                }
+            }
+
+            if (filteredProducts.isEmpty()) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "مفيش صنف مطابق لـ «${productSearchQuery.trim()}»",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "جرّب كلمة أقل من الاسم أو امسح خانة البحث",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
                     }
                 }
             }
@@ -708,7 +748,7 @@ fun NewSaleScreen(viewModel: StoreViewModel) {
                     Spacer(modifier = Modifier.height(10.dp))
 
                     val filteredCusts = customers.filter {
-                        custQuery.isBlank() || it.name.contains(custQuery, ignoreCase = true) || it.phone.contains(custQuery)
+                        custQuery.isBlank() || ArabicText.matches(custQuery, it.name, it.phone, it.address)
                     }
 
                     LazyColumn(
